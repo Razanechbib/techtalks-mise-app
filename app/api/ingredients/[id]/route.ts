@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
 const allowedUnits = ["kg", "g", "L", "ml", "piece"];
 
-// Units in the same group can be converted into each other
 const unitGroups: Record<string, string> = {
   kg: "weight",
   g: "weight",
@@ -115,18 +114,6 @@ export async function DELETE(request: NextRequest, context: Context) {
       return NextResponse.json(
         { error: "Ingredient not found." },
         { status: 404 }
-      );
-    }
-
-    const [purchases, recipes] = await Promise.all([
-      prisma.purchaseItem.count({ where: { ingredientId: id } }),
-      prisma.recipeItem.count({ where: { ingredientId: id } }),
-    ]);
-
-    if (purchases > 0 || recipes > 0) {
-      return NextResponse.json(
-        { error: "Ingredient is used in purchases or recipes and cannot be deleted." },
-        { status: 409 }
       );
     }
 

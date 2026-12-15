@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const db = vi.hoisted(() => ({
@@ -10,8 +10,6 @@ const db = vi.hoisted(() => ({
     update: vi.fn(),
     delete: vi.fn(),
   },
-  purchaseItem: { count: vi.fn() },
-  recipeItem: { count: vi.fn() },
 }));
 
 vi.mock("@/lib/prisma", () => ({ default: db }));
@@ -118,30 +116,18 @@ describe("DELETE /api/ingredients/[id]", () => {
     expect(res.status).toBe(404);
   });
 
-  it("blocks deleting an ingredient used in recipes", async () => {
-    db.ingredient.findUnique.mockResolvedValue({ id: "ing1", suppliers: [] });
-    db.purchaseItem.count.mockResolvedValue(0);
-    db.recipeItem.count.mockResolvedValue(2);
-    const res = await DELETE(jsonRequest("DELETE"), ctx);
-    expect(res.status).toBe(409);
-    expect(db.ingredient.delete).not.toHaveBeenCalled();
-  });
-
   it("blocks deleting an ingredient linked to a supplier", async () => {
     db.ingredient.findUnique.mockResolvedValue({
       id: "ing1",
       suppliers: [{ id: "link1" }],
     });
-    db.purchaseItem.count.mockResolvedValue(0);
-    db.recipeItem.count.mockResolvedValue(0);
     const res = await DELETE(jsonRequest("DELETE"), ctx);
     expect(res.status).toBe(409);
+    expect(db.ingredient.delete).not.toHaveBeenCalled();
   });
 
   it("deletes an unused ingredient", async () => {
     db.ingredient.findUnique.mockResolvedValue({ id: "ing1", suppliers: [] });
-    db.purchaseItem.count.mockResolvedValue(0);
-    db.recipeItem.count.mockResolvedValue(0);
     db.ingredient.delete.mockResolvedValue({});
     const res = await DELETE(jsonRequest("DELETE"), ctx);
     expect(res.status).toBe(200);
