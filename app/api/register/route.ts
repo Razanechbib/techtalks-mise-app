@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "../../../lib/prisma";
+import prisma from "../../../lib/prisma";
 import { registerSchema } from "../../../lib/validation";
 import { hashPassword } from "../../../lib/password";
 import { handleApiError } from "../../../lib/api-error";
