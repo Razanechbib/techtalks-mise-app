@@ -13,6 +13,10 @@ const db = vi.hoisted(() => ({
     upsert: vi.fn(),
     delete: vi.fn(),
   },
+  supplierPriceHistory: {
+    create: vi.fn(),
+    findMany: vi.fn(),
+  },
 }));
 
 vi.mock("@/lib/prisma", () => ({ default: db }));
@@ -99,11 +103,14 @@ describe("POST /api/ingredients/[id]/suppliers", () => {
     db.ingredient.findUnique.mockResolvedValue({ id: "ing1", unit: "kg" });
     db.supplier.findUnique.mockResolvedValue({ id: "sup1", name: "Test Supplier" });
     db.supplierIngredient.upsert.mockResolvedValue({ id: "link1" });
-    db.ingredient.findUnique.mockResolvedValue({
-      id: "ing1",
-      unit: "kg",
-      suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
-    });
+    db.supplierPriceHistory.create.mockResolvedValue({ id: "history1" });
+    db.ingredient.findUnique
+      .mockResolvedValueOnce({ id: "ing1", unit: "kg" })
+      .mockResolvedValueOnce({
+        id: "ing1",
+        unit: "kg",
+        suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
+      });
 
     const res = await POST(
       postRequest({ supplierId: "sup1", purchasePrice: 10, packSize: 1, packUnit: "kg" }),
@@ -111,23 +118,28 @@ describe("POST /api/ingredients/[id]/suppliers", () => {
     );
     expect(res.status).toBe(200);
     expect(db.supplierIngredient.upsert).toHaveBeenCalledOnce();
+    expect(db.supplierPriceHistory.create).toHaveBeenCalledOnce();
   });
 
   it("updates existing supplier relationship (upsert update)", async () => {
     db.ingredient.findUnique.mockResolvedValue({ id: "ing1", unit: "kg" });
     db.supplier.findUnique.mockResolvedValue({ id: "sup1", name: "Test Supplier" });
     db.supplierIngredient.upsert.mockResolvedValue({ id: "link1" });
-    db.ingredient.findUnique.mockResolvedValue({
-      id: "ing1",
-      unit: "kg",
-      suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
-    });
+    db.supplierPriceHistory.create.mockResolvedValue({ id: "history2" });
+    db.ingredient.findUnique
+      .mockResolvedValueOnce({ id: "ing1", unit: "kg" })
+      .mockResolvedValueOnce({
+        id: "ing1",
+        unit: "kg",
+        suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
+      });
 
     const res = await POST(
       postRequest({ supplierId: "sup1", purchasePrice: 20, packSize: 2, packUnit: "kg" }),
       ctx
     );
     expect(res.status).toBe(200);
+    expect(db.supplierPriceHistory.create).toHaveBeenCalledOnce();
   });
 });
 
