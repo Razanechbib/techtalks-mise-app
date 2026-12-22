@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { recipeSchema } from "@/lib/validation";
 import { ApiError, handleApiError } from "@/lib/api-error";
+import { convertQuantity } from "@/lib/recipe-costing";
 
 export async function GET() {
   try {
@@ -53,11 +54,35 @@ export async function POST(request: Request) {
       },
       select: {
         id: true,
+        unit: true,
       },
     });
 
     if (ingredients.length !== data.items.length) {
       throw new ApiError(400, "Invalid ingredient");
+    }
+
+    for (const item of data.items) {
+      const ingredient = ingredients.find(
+        (i) => i.id === item.ingredientId
+      );
+
+      if (!ingredient) {
+        throw new ApiError(400, "Invalid ingredient");
+      }
+
+      try {
+        convertQuantity(
+          item.quantity,
+          item.unit,
+          ingredient.unit
+        );
+      } catch {
+        throw new ApiError(
+          400,
+          "Incompatible ingredient unit"
+        );
+      }
     }
 
     const recipe = await prisma.recipe.create({

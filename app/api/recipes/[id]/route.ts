@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { updateRecipeSchema } from "@/lib/validation";
 import { ApiError, handleApiError } from "@/lib/api-error";
 import { Prisma } from "@/app/generated/prisma/client";
+import { convertQuantity } from "@/lib/recipe-costing";
 
 type Context = {
   params: Promise<{ id: string }>;
@@ -26,7 +27,9 @@ export async function GET(
       where: { id },
       include: {
         items: {
-          include: { ingredient: true },
+          include: {
+            ingredient: true,
+          },
         },
       },
     });
@@ -72,11 +75,37 @@ export async function PATCH(
             in: items.map((item) => item.ingredientId),
           },
         },
-        select: { id: true },
+        select: {
+          id: true,
+          unit: true,
+        },
       });
 
       if (ingredients.length !== items.length) {
         throw new ApiError(400, "Invalid ingredient");
+      }
+
+      for (const item of items) {
+        const ingredient = ingredients.find(
+          (i) => i.id === item.ingredientId
+        );
+
+        if (!ingredient) {
+          throw new ApiError(400, "Invalid ingredient");
+        }
+
+        try {
+          convertQuantity(
+            item.quantity,
+            item.unit,
+            ingredient.unit
+          );
+        } catch {
+          throw new ApiError(
+            400,
+            "Incompatible ingredient unit"
+          );
+        }
       }
     }
 
@@ -95,7 +124,9 @@ export async function PATCH(
       },
       include: {
         items: {
-          include: { ingredient: true },
+          include: {
+            ingredient: true,
+          },
         },
       },
     });
