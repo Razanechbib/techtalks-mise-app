@@ -1,15 +1,12 @@
-const units: Record<string, {
-  type: string;
-  factor: number;
-}> = {
-  mg: { type: "mass", factor: 0.001 },
-  g: { type: "mass", factor: 1 },
-  kg: { type: "mass", factor: 1000 },
-  ml: { type: "volume", factor: 1 },
-  l: { type: "volume", factor: 1000 },
-  piece: { type: "count", factor: 1 },
-  pcs: { type: "count", factor: 1 },
-};
+import {
+  convertUnit,
+  areUnitsCompatible,
+} from "@/lib/unitConversion";
+
+function normalizeUnit(unit: string): string {
+  const normalized = unit.trim().toLowerCase();
+  return normalized === "l" ? "L" : normalized;
+}
 
 export function convertQuantity(
   quantity: number,
@@ -20,14 +17,14 @@ export function convertQuantity(
     throw new Error("Invalid quantity");
   }
 
-  const from = units[fromUnit.trim().toLowerCase()];
-  const to = units[toUnit.trim().toLowerCase()];
+  const from = normalizeUnit(fromUnit);
+  const to = normalizeUnit(toUnit);
 
-  if (!from || !to || from.type !== to.type) {
+  if (!areUnitsCompatible(from, to)) {
     throw new Error("Incompatible units");
   }
 
-  return (quantity * from.factor) / to.factor;
+  return convertUnit(quantity, from, to);
 }
 
 export function calculateIngredientCost(
@@ -41,7 +38,10 @@ export function calculateIngredientCost(
     throw new Error("Invalid pack size");
   }
 
-  if (!Number.isFinite(purchasePrice) || purchasePrice < 0) {
+  if (
+    !Number.isFinite(purchasePrice) ||
+    purchasePrice < 0
+  ) {
     throw new Error("Invalid purchase price");
   }
 
@@ -57,9 +57,11 @@ export function calculateIngredientCost(
 export function calculateRecipeCost(
   ingredientCosts: number[]
 ): number {
-  if (ingredientCosts.some(
-    cost => !Number.isFinite(cost) || cost < 0
-  )) {
+  if (
+    ingredientCosts.some(
+      (cost) => !Number.isFinite(cost) || cost < 0
+    )
+  ) {
     throw new Error("Invalid ingredient cost");
   }
 
