@@ -95,23 +95,27 @@ export async function POST(
       );
     }
 
-    const link = await prisma.supplierIngredient.upsert({
-      where: {
-        ingredientId_supplierId: { ingredientId, supplierId },
-      },
-      update: { purchasePrice, packSize, packUnit },
-      create: { ingredientId, supplierId, purchasePrice, packSize, packUnit },
-      include: { supplier: true },
-    });
+    const link = await prisma.$transaction(async (tx) => {
+      const upserted = await tx.supplierIngredient.upsert({
+        where: {
+          ingredientId_supplierId: { ingredientId, supplierId },
+        },
+        update: { purchasePrice, packSize, packUnit },
+        create: { ingredientId, supplierId, purchasePrice, packSize, packUnit },
+        include: { supplier: true },
+      });
 
-    await prisma.supplierPriceHistory.create({
-      data: {
-        supplierIngredientId: link.id,
-        purchasePrice,
-        packSize,
-        packUnit,
-        effectiveDate,
-      },
+      await tx.supplierPriceHistory.create({
+        data: {
+          supplierIngredientId: upserted.id,
+          purchasePrice,
+          packSize,
+          packUnit,
+          effectiveDate,
+        },
+      });
+
+      return upserted;
     });
 
     const updated = await prisma.ingredient.findUnique({

@@ -19,12 +19,18 @@ export function areUnitsCompatible(from: string, to: string): boolean {
 }
 
 export function convertUnit(value: number, from: string, to: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error("Conversion value must be a finite number.");
+  }
+
   if (!areUnitsCompatible(from, to)) {
     throw new Error(`Incompatible units: ${from} -> ${to}`);
   }
+
   const factor = conversionFactors[from]?.[to];
   if (factor === undefined) {
     throw new Error(`No conversion factor for ${from} -> ${to}`);
   }
+
   return value * factor;
 }

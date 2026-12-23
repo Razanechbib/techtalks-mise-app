@@ -42,3 +42,30 @@ describe("unit conversion", () => {
     expect(areUnitsCompatible("kg", "box")).toBe(false);
   });
 });
+
+describe("unit conversion edge cases", () => {
+  it("handles zero", () => {
+    expect(convertUnit(0, "kg", "g")).toBe(0);
+  });
+
+  it("handles negative values", () => {
+    expect(convertUnit(-1, "kg", "g")).toBe(-1000);
+  });
+
+  it("rejects NaN", () => {
+    expect(() => convertUnit(NaN, "kg", "g")).toThrow();
+  });
+
+  it("rejects Infinity", () => {
+    expect(() => convertUnit(Infinity, "kg", "g")).toThrow();
+  });
+
+  it("rejects -Infinity", () => {
+    expect(() => convertUnit(-Infinity, "kg", "g")).toThrow();
+  });
+
+  it("rejects non-number input", () => {
+    // @ts-expect-error - testing runtime safety
+    expect(() => convertUnit("5", "kg", "g")).toThrow();
+  });
+});
