@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import SupplierLinks from "./SupplierLinks";
 
 type Ingredient = {
@@ -164,7 +165,9 @@ export default function IngredientsPage() {
         resetForm();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete ingredient.");
+      setError(
+        err instanceof Error ? err.message : "Could not delete ingredient."
+      );
     }
   }
 
@@ -332,6 +335,12 @@ export default function IngredientsPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex gap-3">
+                          <Link
+                            href={`/ingredients/${ingredient.id}/price-history`}
+                            className="font-medium text-green-700 hover:underline"
+                          >
+                            History
+                          </Link>
                           <button
                             type="button"
                             onClick={() => handleEdit(ingredient)}
