@@ -57,7 +57,23 @@ model SupplierIngredient {
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
   supplier   Supplier   @relation(fields: [supplierId], references: [id])
+  priceHistory SupplierPriceHistory[]
 
   @@unique([ingredientId, supplierId])
+  
+}
+       
+model SupplierPriceHistory {
+  id                   String   @id @default(cuid())
+  supplierIngredientId String
+  purchasePrice        Decimal  @db.Decimal(10, 2)
+  packSize             Decimal  @db.Decimal(10, 3)
+  packUnit             String
+  effectiveDate        DateTime @default(now())
+  createdAt            DateTime @default(now())
+
+  supplierIngredient SupplierIngredient @relation(fields: [supplierIngredientId], references: [id], onDelete: Cascade)
+
+  @@index([supplierIngredientId, effectiveDate])
 }
 

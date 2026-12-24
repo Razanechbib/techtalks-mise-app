@@ -1,6 +1,15 @@
 ﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+const txClient = {
+  supplierIngredient: {
+    upsert: vi.fn(),
+  },
+  supplierPriceHistory: {
+    create: vi.fn(),
+  },
+};
+
 const db = vi.hoisted(() => ({
   ingredient: {
     findUnique: vi.fn(),
@@ -13,6 +22,11 @@ const db = vi.hoisted(() => ({
     upsert: vi.fn(),
     delete: vi.fn(),
   },
+  supplierPriceHistory: {
+    create: vi.fn(),
+    findMany: vi.fn(),
+  },
+  $transaction: vi.fn(async (fn: any) => fn(txClient)),
 }));
 
 vi.mock("@/lib/prisma", () => ({ default: db }));
@@ -38,6 +52,7 @@ const ctx = { params: Promise.resolve({ id: "ing1" }) };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  db.$transaction.mockImplementation(async (fn: any) => fn(txClient));
 });
 
 describe("POST /api/ingredients/[id]/suppliers", () => {
@@ -96,38 +111,44 @@ describe("POST /api/ingredients/[id]/suppliers", () => {
   });
 
   it("creates a new supplier relationship (upsert create)", async () => {
-    db.ingredient.findUnique.mockResolvedValue({ id: "ing1", unit: "kg" });
+    db.ingredient.findUnique
+      .mockResolvedValueOnce({ id: "ing1", unit: "kg" })
+      .mockResolvedValueOnce({
+        id: "ing1",
+        unit: "kg",
+        suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
+      });
     db.supplier.findUnique.mockResolvedValue({ id: "sup1", name: "Test Supplier" });
-    db.supplierIngredient.upsert.mockResolvedValue({ id: "link1" });
-    db.ingredient.findUnique.mockResolvedValue({
-      id: "ing1",
-      unit: "kg",
-      suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
-    });
+    txClient.supplierIngredient.upsert.mockResolvedValue({ id: "link1" });
+    txClient.supplierPriceHistory.create.mockResolvedValue({ id: "history1" });
 
     const res = await POST(
       postRequest({ supplierId: "sup1", purchasePrice: 10, packSize: 1, packUnit: "kg" }),
       ctx
     );
     expect(res.status).toBe(200);
-    expect(db.supplierIngredient.upsert).toHaveBeenCalledOnce();
+    expect(txClient.supplierIngredient.upsert).toHaveBeenCalledOnce();
+    expect(txClient.supplierPriceHistory.create).toHaveBeenCalledOnce();
   });
 
   it("updates existing supplier relationship (upsert update)", async () => {
-    db.ingredient.findUnique.mockResolvedValue({ id: "ing1", unit: "kg" });
+    db.ingredient.findUnique
+      .mockResolvedValueOnce({ id: "ing1", unit: "kg" })
+      .mockResolvedValueOnce({
+        id: "ing1",
+        unit: "kg",
+        suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
+      });
     db.supplier.findUnique.mockResolvedValue({ id: "sup1", name: "Test Supplier" });
-    db.supplierIngredient.upsert.mockResolvedValue({ id: "link1" });
-    db.ingredient.findUnique.mockResolvedValue({
-      id: "ing1",
-      unit: "kg",
-      suppliers: [{ id: "link1", supplier: { id: "sup1", name: "Test Supplier" } }],
-    });
+    txClient.supplierIngredient.upsert.mockResolvedValue({ id: "link1" });
+    txClient.supplierPriceHistory.create.mockResolvedValue({ id: "history2" });
 
     const res = await POST(
       postRequest({ supplierId: "sup1", purchasePrice: 20, packSize: 2, packUnit: "kg" }),
       ctx
     );
     expect(res.status).toBe(200);
+    expect(txClient.supplierPriceHistory.create).toHaveBeenCalledOnce();
   });
 });
 

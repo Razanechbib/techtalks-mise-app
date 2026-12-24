@@ -53,6 +53,18 @@ export async function POST(
       );
     }
 
+    let effectiveDate = new Date();
+    if (body?.effectiveDate !== undefined) {
+      const parsed = new Date(body.effectiveDate);
+      if (isNaN(parsed.getTime())) {
+        return NextResponse.json(
+          { error: "Invalid effective date." },
+          { status: 400 }
+        );
+      }
+      effectiveDate = parsed;
+    }
+
     const ingredient = await prisma.ingredient.findUnique({
       where: { id: ingredientId },
     });
@@ -83,13 +95,27 @@ export async function POST(
       );
     }
 
-    const link = await prisma.supplierIngredient.upsert({
-      where: {
-        ingredientId_supplierId: { ingredientId, supplierId },
-      },
-      update: { purchasePrice, packSize, packUnit },
-      create: { ingredientId, supplierId, purchasePrice, packSize, packUnit },
-      include: { supplier: true },
+    const link = await prisma.$transaction(async (tx) => {
+      const upserted = await tx.supplierIngredient.upsert({
+        where: {
+          ingredientId_supplierId: { ingredientId, supplierId },
+        },
+        update: { purchasePrice, packSize, packUnit },
+        create: { ingredientId, supplierId, purchasePrice, packSize, packUnit },
+        include: { supplier: true },
+      });
+
+      await tx.supplierPriceHistory.create({
+        data: {
+          supplierIngredientId: upserted.id,
+          purchasePrice,
+          packSize,
+          packUnit,
+          effectiveDate,
+        },
+      });
+
+      return upserted;
     });
 
     const updated = await prisma.ingredient.findUnique({
