@@ -1,7 +1,6 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// This is your Prisma schema file.
+// Learn more: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client"
@@ -32,18 +31,20 @@ model Supplier {
   id          String               @id @default(cuid())
   name        String
   ingredients SupplierIngredient[]
+  purchases   Purchase[]
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
 }
 
 model Ingredient {
-  id          String               @id @default(cuid())
-  name        String
-  unit        String
-  suppliers   SupplierIngredient[]
-  recipeItems RecipeItem[]
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  id            String               @id @default(cuid())
+  name          String
+  unit          String
+  suppliers     SupplierIngredient[]
+  recipeItems   RecipeItem[]
+  purchaseItems PurchaseItem[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
 }
 
 model SupplierIngredient {
@@ -54,14 +55,13 @@ model SupplierIngredient {
   packSize      Decimal @db.Decimal(10, 3)
   packUnit      String
 
-  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
-  supplier   Supplier   @relation(fields: [supplierId], references: [id])
+  ingredient   Ingredient            @relation(fields: [ingredientId], references: [id])
+  supplier     Supplier              @relation(fields: [supplierId], references: [id])
   priceHistory SupplierPriceHistory[]
 
   @@unique([ingredientId, supplierId])
-  
 }
-       
+
 model SupplierPriceHistory {
   id                   String   @id @default(cuid())
   supplierIngredientId String
@@ -97,4 +97,34 @@ model RecipeItem {
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
   @@unique([recipeId, ingredientId])
+}
+
+model Purchase {
+  id            String         @id @default(cuid())
+  supplierId    String
+  invoiceNumber String?
+  purchaseDate  DateTime       @default(now())
+  totalAmount   Decimal        @db.Decimal(12, 2)
+  notes         String?
+
+  supplier Supplier       @relation(fields: [supplierId], references: [id])
+  items    PurchaseItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PurchaseItem {
+  id           String     @id @default(cuid())
+  purchaseId   String
+  ingredientId String
+  quantity     Decimal    @db.Decimal(10, 3)
+  unitPrice    Decimal    @db.Decimal(10, 2)
+  lineTotal    Decimal    @db.Decimal(12, 2)
+
+  purchase   Purchase   @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
