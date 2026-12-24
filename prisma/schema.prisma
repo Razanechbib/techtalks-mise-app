@@ -3,8 +3,6 @@
 
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
-
-
 generator client {
   provider = "prisma-client"
   output   = "../app/generated/prisma"
@@ -39,20 +37,21 @@ model Supplier {
 }
 
 model Ingredient {
-  id        String               @id @default(cuid())
-  name      String
-  unit      String
-  suppliers SupplierIngredient[]
-  createdAt DateTime             @default(now())
-  updatedAt DateTime             @updatedAt
+  id          String               @id @default(cuid())
+  name        String
+  unit        String
+  suppliers   SupplierIngredient[]
+  recipeItems RecipeItem[]
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 }
 
 model SupplierIngredient {
-  id            String     @id @default(cuid())
+  id            String  @id @default(cuid())
   ingredientId  String
   supplierId    String
-  purchasePrice Decimal    @db.Decimal(10, 2)
-  packSize      Decimal    @db.Decimal(10, 3)
+  purchasePrice Decimal @db.Decimal(10, 2)
+  packSize      Decimal @db.Decimal(10, 3)
   packUnit      String
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
@@ -77,3 +76,25 @@ model SupplierPriceHistory {
   @@index([supplierIngredientId, effectiveDate])
 }
 
+model Recipe {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  yield       Int
+  items       RecipeItem[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model RecipeItem {
+  id           String  @id @default(cuid())
+  recipeId     String
+  ingredientId String
+  quantity     Decimal @db.Decimal(10, 3)
+  unit         String
+
+  recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@unique([recipeId, ingredientId])
+}
