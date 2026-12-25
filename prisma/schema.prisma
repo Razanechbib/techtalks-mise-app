@@ -1,4 +1,3 @@
-
 // This is your Prisma schema file.
 // Learn more: https://pris.ly/d/prisma-schema
 
@@ -24,7 +23,7 @@ model User {
   passwordHash String
   role         UserRole @default(STAFF)
   createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  updatedAt    DateTime @default(now()) @updatedAt
 }
 
 model Supplier {
@@ -33,18 +32,21 @@ model Supplier {
   ingredients SupplierIngredient[]
   purchases   Purchase[]
   createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  updatedAt    DateTime @default(now()) @updatedAt
 }
 
 model Ingredient {
   id            String               @id @default(cuid())
   name          String
   unit          String
+  storageAreaId String?
+  storageArea   StorageArea?         @relation(fields: [storageAreaId], references: [id])
+  stockCounts   StockCount[]
   suppliers     SupplierIngredient[]
   recipeItems   RecipeItem[]
   purchaseItems PurchaseItem[]
   createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
+  updatedAt    DateTime @default(now()) @updatedAt
 }
 
 model SupplierIngredient {
@@ -83,7 +85,7 @@ model Recipe {
   yield       Int
   items       RecipeItem[]
   createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  updatedAt    DateTime @default(now()) @updatedAt
 }
 
 model RecipeItem {
@@ -111,7 +113,7 @@ model Purchase {
   items    PurchaseItem[]
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt    DateTime @default(now()) @updatedAt
 }
 
 model PurchaseItem {
@@ -120,11 +122,34 @@ model PurchaseItem {
   ingredientId String
   quantity     Decimal    @db.Decimal(10, 3)
   unitPrice    Decimal    @db.Decimal(10, 2)
-  lineTotal    Decimal    @db.Decimal(12, 2)
+  lineTotal    Decimal    @default(0) @db.Decimal(12, 2)
 
   purchase   Purchase   @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt    DateTime @default(now()) @updatedAt
+}
+
+model StorageArea {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  ingredients Ingredient[]
+  createdAt   DateTime     @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+}
+
+model StockCount {
+  id           String   @id @default(cuid())
+  ingredientId String
+  quantity     Decimal  @db.Decimal(12, 3)
+  unit         String
+  countedAt    DateTime @default(now())
+  countedBy    String?
+  notes        String?
+
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@index([ingredientId, countedAt])
 }
